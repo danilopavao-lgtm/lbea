@@ -358,6 +358,79 @@ select option{background:var(--bg2);color:var(--text)}
 .ev-more{font-size:10px;color:var(--text2);white-space:nowrap;
   padding-left:5px;flex:none;font-weight:500}
 /* Legenda: sem ela a cor não informa nada a quem chega novo no sistema. */
+/* O atributo hidden vale display:none, mas uma regra de display no
+   próprio seletor vence a do navegador. Sem isto, a grade mensal
+   continua ocupando a tela nas visões de semana e dia. */
+.cal-grid[hidden],.grade-eq[hidden]{display:none!important}
+
+/* ── Seletor de visão e filtros do calendário ─────────────── */
+.vis-toggle{display:inline-flex;background:var(--bg2);border:0.5px solid var(--border);
+  border-radius:8px;padding:2px;gap:2px}
+.vis-btn{font:inherit;font-size:12px;font-weight:500;color:var(--text2);
+  background:none;border:none;border-radius:6px;padding:5px 11px;cursor:pointer;
+  min-height:30px;white-space:nowrap}
+.vis-btn:hover{color:var(--text)}
+.vis-btn.sel{background:var(--bg);color:var(--text);box-shadow:var(--shadow-sm)}
+.vis-btn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.cal-filtros{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  margin:0 0 10px;flex:none}
+.cal-filtros select{min-width:150px;flex:0 1 210px}
+.cal-f-aviso{font-size:12px;color:var(--text2)}
+
+/* ── Grade de equipamentos (semana e dia) ─────────────────── */
+/* Mesma estrutura nas duas telas: o que muda é o conteúdo da célula,
+   não o layout. Assim não há rolagem lateral nem dois desenhos a manter. */
+.grade-eq{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  border:0.5px solid var(--border);border-radius:var(--radius);background:var(--border)}
+.ge-linha{display:grid;gap:1px;background:var(--border)}
+.ge-cab{position:sticky;top:0;z-index:2}
+.ge-cab .ge-cel,.ge-cab .ge-nome{background:var(--bg2);font-size:11px;font-weight:600;
+  color:var(--text2);text-transform:uppercase;letter-spacing:.4px;
+  padding:7px 4px;text-align:center;min-height:0}
+.ge-nome{background:var(--bg);padding:7px 9px;font-size:12px;font-weight:500;
+  display:flex;align-items:center;gap:6px;position:sticky;left:0;z-index:1;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ge-nome .ge-ponto{width:7px;height:7px;border-radius:2px;flex:none;background:var(--ge-cor)}
+.ge-cel{background:var(--bg);padding:3px;min-height:38px;cursor:pointer;
+  display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.ge-cel:hover{background:var(--bg2)}
+.ge-cel.hoje{background:var(--blue-light)}
+.ge-cel.fds{background:var(--bg3)}
+.ge-vazio .ge-nome,.ge-vazio .ge-cel{opacity:.55}
+
+/* Chip dentro da grade: mesma linguagem visual do calendário mensal */
+.ge-chip{font-size:10.5px;line-height:1.45;padding:0 4px 0 5px;border-radius:2px;
+  color:var(--text);border-left:3px solid var(--ev-cor,var(--gray));
+  background:color-mix(in srgb,var(--ev-cor,var(--gray)) 13%,transparent);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Em tela estreita o nome não cabe: a célula vira indicador de ocupação.
+   Um toque abre o dia, que mostra quem é. */
+.ge-marca{display:flex;align-items:center;justify-content:center;gap:4px;
+  height:100%;min-height:30px;font-size:11px;font-weight:600;color:var(--text);
+  border:none!important;background:none!important}
+.ge-marca .ge-bolha{width:8px;height:8px;border-radius:50%;background:var(--ev-cor,var(--gray))}
+
+/* ── Visão de dia: faixa de horas ─────────────────────────── */
+.ge-trilha{background:var(--bg);position:relative;min-height:38px;padding:4px 0}
+.ge-trilha .ge-hora-linha{position:absolute;top:0;bottom:0;width:1px;background:var(--border)}
+.ge-barra{position:absolute;height:22px;top:6px;border-radius:3px;
+  border-left:3px solid var(--ev-cor,var(--gray));
+  background:color-mix(in srgb,var(--ev-cor,var(--gray)) 20%,transparent);
+  font-size:10.5px;line-height:22px;padding:0 4px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ge-barra.pend{border-left-style:dashed}
+.ge-barra.manut{font-style:italic}
+.ge-barra.equil{border-left-style:dotted;font-style:italic}
+.ge-agora{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:3}
+
+@media(max-width:640px){
+  .cal-filtros select{flex:1 1 140px;min-width:120px}
+  .vis-btn{padding:5px 9px;font-size:11.5px}
+  .ge-cel{min-height:34px;padding:2px}
+  .ge-cab .ge-cel{font-size:10px;padding:6px 2px}
+  .ge-nome{padding:6px;font-size:11px}
+}
 .cal-legenda{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;
   margin-top:8px;font-size:11px;color:var(--text2);flex:none}
 /* A amostra tem de ser um chip em miniatura: quadradinho de 9px com borda
@@ -776,8 +849,8 @@ select option{background:var(--bg2);color:var(--text)}
       <div class="panel active" id="panel-calendar">
         <div class="cal-header">
           <h2 id="cal-title"></h2>
-          <button class="btn btn-icon" aria-label="Mês anterior" title="Mês anterior" onclick="changeMonth(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
-          <button class="btn btn-icon" aria-label="Próximo mês" title="Próximo mês" onclick="changeMonth(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
+          <button class="btn btn-icon" aria-label="Anterior" title="Anterior" onclick="navegarCal(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button class="btn btn-icon" aria-label="Próximo" title="Próximo" onclick="navegarCal(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
           <button class="btn btn-sm" onclick="irParaHoje()">Hoje</button>
           <div style="flex:1"></div>
           <span id="cal-bk-count" style="font-size:12px;color:var(--text2);font-weight:400"></span>
@@ -786,7 +859,23 @@ select option{background:var(--bg2);color:var(--text)}
             Nova<span class="rotulo-longo">&nbsp;reserva</span>
           </button>
         </div>
+        <div class="cal-filtros">
+          <div class="vis-toggle" role="tablist" aria-label="Forma de ver o calendário">
+            <button class="vis-btn sel" data-vis="mes" role="tab" onclick="trocarVisao('mes')">Mês</button>
+            <button class="vis-btn" data-vis="semana" role="tab" onclick="trocarVisao('semana')">Semana</button>
+            <button class="vis-btn" data-vis="dia" role="tab" onclick="trocarVisao('dia')">Dia</button>
+          </div>
+          <select id="cal-f-eq" onchange="aplicarFiltroCal()" aria-label="Filtrar por equipamento">
+            <option value="">Todos os equipamentos</option>
+          </select>
+          <select id="cal-f-user" onchange="aplicarFiltroCal()" aria-label="Filtrar por usuário">
+            <option value="">Todos os usuários</option>
+          </select>
+          <button class="btn btn-sm" id="cal-f-limpar" style="display:none" onclick="limparFiltroCal()">Limpar filtros</button>
+          <span id="cal-f-aviso" class="cal-f-aviso"></span>
+        </div>
         <div class="cal-grid" id="cal-grid"></div>
+        <div class="grade-eq" id="grade-eq" hidden></div>
         <div class="cal-legenda" aria-hidden="true">
           <b>Equipamento</b>
           <span style="--lg-cor:var(--blue)"><i></i>ÄKTA</span>
@@ -1933,34 +2022,386 @@ function telaEstreita(){ return window.innerWidth < 640; }
 // o chute contra ele mesmo. Medido, funciona em qualquer zoom ou tamanho
 // de fonte do sistema.
 function chipsQueCabem(){
-  // Mede a partir de um chip existente, não da primeira célula: o começo
-  // do mês costuma estar vazio e não haveria o que medir.
-  const chip=document.querySelector('.cal-cell .ev');
-  const cel=chip&&chip.closest('.cal-cell');
-  const dia=cel&&cel.querySelector('.day-n');
-  if(!cel||!cel.clientHeight) return 0;   // 0 = ainda não dá para medir
+  const cel=document.querySelector('.cal-cell');
+  if(!cel||!cel.clientHeight) return null;
+  const dia=cel.querySelector('.day-n');
   const alturaDe=el=>{
     const e=getComputedStyle(el);
     return el.offsetHeight+(parseFloat(e.marginBottom)||0)+(parseFloat(e.marginTop)||0);
   };
-  const estilo=getComputedStyle(cel);
+  // Mede uma SONDA invisível, não um chip de verdade. Medindo um chip
+  // real, uma célula sem nenhum deixava de ter o que medir — e, uma vez
+  // que a conta chegava a zero, o calendário nunca mais voltava a crescer
+  // ao aumentar a janela, porque não restava chip para servir de régua.
+  const altChip=sondar(cel,'ev',alturaDe);
+  if(!altChip) return null;
+  const est=getComputedStyle(cel);
   const util=cel.clientHeight
-           -(parseFloat(estilo.paddingTop)||0)
-           -(parseFloat(estilo.paddingBottom)||0)
+           -(parseFloat(est.paddingTop)||0)
+           -(parseFloat(est.paddingBottom)||0)
            -(dia?alturaDe(dia):0)
-           -1;                                    // folga de arredondamento
-  const altChip=alturaDe(chip);
-  if(!altChip) return 0;
-  return Math.max(1, Math.min(12, Math.floor(util/altChip)));
+           -1;
+  // ZERO é resposta válida: quando nem um chip cabe, a célula mostra só
+  // "N reservas", que ocupa menos. Forçar um chip deixava-o cortado.
+  return Math.min(12, Math.max(0, Math.floor(util/altChip)));
 }
+
+// Mede um elemento invisível da classe pedida dentro da célula
+function sondar(cel, classe, alturaDe){
+  const sonda=document.createElement('div');
+  sonda.className=classe;
+  sonda.textContent='M';
+  sonda.style.visibility='hidden';
+  sonda.style.position='absolute';
+  cel.appendChild(sonda);
+  const h=alturaDe(sonda);
+  sonda.remove();
+  return h;
+}
+
+// Cabe ao menos a linha "N reservas"? Em célula muito baixa com fonte do
+// sistema aumentada, nem ela cabe — e aí é melhor a célula ficar só com o
+// número do dia do que exibir um pedaço cortado.
+function cabeResumoNaCelula(){
+  const cel=document.querySelector('.cal-cell');
+  if(!cel||!cel.clientHeight) return true;
+  const alturaDe=el=>{
+    const e=getComputedStyle(el);
+    return el.offsetHeight+(parseFloat(e.marginBottom)||0)+(parseFloat(e.marginTop)||0);
+  };
+  const dia=cel.querySelector('.day-n');
+  const est=getComputedStyle(cel);
+  const util=cel.clientHeight-(parseFloat(est.paddingTop)||0)
+           -(parseFloat(est.paddingBottom)||0)-(dia?alturaDe(dia):0)-1;
+  return util>=sondar(cel,'ev-more',alturaDe);
+}
+
 
 function irParaHoje(){
   const hoje=new Date();
   calYear=hoje.getFullYear(); calMonth=hoje.getMonth();
+  calRef=fmtDate(hoje);          // semana e dia também voltam para hoje
   renderCalendar();
 }
 
+// ═══════════════════════════════════════════════════
+// VISÕES DO CALENDÁRIO: mês, semana e dia
+//
+// Cada nível acrescenta uma dimensão, em vez de ser o mesmo grid com
+// zoom:  mês = dias · semana = dias × equipamento · dia = horas × equipamento.
+// A semanal existe porque a mensal estruturalmente não responde "a GO
+// está livre quinta?" — com muitas reservas, a resposta fica atrás do
+// "+N mais".
+//
+// Em tela estreita a grade NÃO rola para o lado e não vira outro
+// desenho: o que muda é o conteúdo da célula. No computador o chip traz
+// o nome; no celular vira indicador de ocupação, e um toque abre o dia.
+// ═══════════════════════════════════════════════════
+let calVisao='mes';                      // mes | semana | dia
+let calRef=fmtDate(new Date());          // dia de referência de semana e dia
+let calFiltroEq='', calFiltroUser='';
+
+const HORA_INI=7, HORA_FIM=23;           // faixa desenhada na visão de dia
+
+function trocarVisao(v){
+  calVisao=v;
+  document.querySelectorAll('.vis-btn').forEach(b=>b.classList.toggle('sel',b.dataset.vis===v));
+  renderCalendar();
+}
+
+function navegarCal(d){
+  if(calVisao==='mes'){
+    calMonth+=d;
+    if(calMonth>11){calMonth=0;calYear++;}
+    if(calMonth<0){calMonth=11;calYear--;}
+  }else{
+    calRef=somaDias(calRef, d*(calVisao==='semana'?7:1));
+    const [y,m]=calRef.split('-').map(Number);
+    calYear=y; calMonth=m-1;             // mantém o mês em sincronia
+  }
+  renderCalendar();
+}
+
+function somaDias(ds,n){
+  const [y,m,d]=ds.split('-').map(Number);
+  const dt=new Date(y,m-1,d); dt.setDate(dt.getDate()+n);
+  return fmtDate(dt);
+}
+
+// Domingo da semana que contém a data
+function domingoDa(ds){
+  const [y,m,d]=ds.split('-').map(Number);
+  const dt=new Date(y,m-1,d);
+  return somaDias(ds, -dt.getDay());
+}
+
+// ── Filtros ──────────────────────────────────────────
+function popularFiltrosCal(){
+  const fe=document.getElementById('cal-f-eq');
+  const fu=document.getElementById('cal-f-user');
+  if(fe){
+    fe.innerHTML='<option value="">Todos os equipamentos</option>'
+      +eqActive().map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+    fe.value=calFiltroEq;
+  }
+  if(fu){
+    const nomes=[...new Set(bookings.map(b=>b.user).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
+    fu.innerHTML='<option value="">Todos os usuários</option>'
+      +nomes.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    fu.value=calFiltroUser;
+  }
+}
+
+function aplicarFiltroCal(){
+  calFiltroEq=document.getElementById('cal-f-eq')?.value||'';
+  calFiltroUser=document.getElementById('cal-f-user')?.value||'';
+  renderCalendar();
+}
+
+function limparFiltroCal(){
+  calFiltroEq=''; calFiltroUser='';
+  const fe=document.getElementById('cal-f-eq'), fu=document.getElementById('cal-f-user');
+  if(fe) fe.value=''; if(fu) fu.value='';
+  renderCalendar();
+}
+
+const filtroCalAtivo = () => !!(calFiltroEq||calFiltroUser);
+
+// Reserva passa pelo filtro de usuário? (equipamento é tratado por linha)
+const passaFiltroUser = b => !calFiltroUser || b.user===calFiltroUser
+  || b.user2===calFiltroUser;
+
+// Uma reserva ocupa ESTE equipamento NESTE dia?
+//
+// Diferente de bookingDatesFor, que alimenta o limite de dias seguidos
+// e por isso não conta a noite de equilibração no ÄKTA. Aqui conta: a
+// grade mostra ocupação real, e desde outubro a equilibração segura os
+// dois equipamentos.
+function ocupaNoDia(b, eqId, ds){
+  if(b.rejected) return false;
+  if(bookingDatesFor(b,eqId).includes(ds)) return true;
+  const es=equilSlot(b);
+  return !!(es && es.date===ds && (es.eq===eqId || es.col===eqId));
+}
+
+// Só a equilibração põe a reserva neste dia?
+function soEquilNoDia(b, eqId, ds){
+  const es=equilSlot(b);
+  return !!(es && es.date===ds && (es.eq===eqId||es.col===eqId)
+            && !bookingDatesFor(b,eqId).includes(ds));
+}
+
+// Equipamentos que viram linha, respeitando o filtro
+function eqDasLinhas(){
+  const lista=eqActive();
+  return calFiltroEq ? lista.filter(e=>e.id===calFiltroEq) : lista;
+}
+
+const classeDoChip = (b, soEquil) => soEquil ? 'ev-equil'
+  : (b.bookingType==='manutencao' ? 'ev-manut'
+     : evClass((eqById(b.equipment)||{}).cat)+(b.pending?' ev-pend':''));
+
 function renderCalendar(){
+  popularFiltrosCal();
+  const limpar=document.getElementById('cal-f-limpar');
+  if(limpar) limpar.style.display=filtroCalAtivo()?'':'none';
+  const grade=document.getElementById('cal-grid');
+  const gradeEq=document.getElementById('grade-eq');
+  if(calVisao!=='mes'){
+    if(grade) grade.hidden=true;
+    if(gradeEq) gradeEq.hidden=false;
+    return calVisao==='semana'?renderSemana():renderDia();
+  }
+  if(grade) grade.hidden=false;
+  if(gradeEq) gradeEq.hidden=true;
+  return renderMes();
+}
+
+// ── Semana: equipamentos nas linhas, dias nas colunas ─────────
+function renderSemana(){
+  const ini=domingoDa(calRef);
+  const dias=Array.from({length:7},(_,i)=>somaDias(ini,i));
+  const hoje=fmtDate(new Date());
+  const estreito=telaEstreita();
+
+  document.getElementById('cal-title').textContent=rotuloSemana(dias);
+  const linhas=eqDasLinhas();
+  const colunas=`grid-template-columns:${estreito?'92px':'196px'} repeat(7,minmax(0,1fr))`;
+
+  let html=`<div class="ge-linha ge-cab" style="${colunas}"><div class="ge-nome"></div>`
+    +dias.map(d=>{
+        const [,,dd]=d.split('-');
+        return `<div class="ge-cel" style="cursor:default">${DAYS_SHORT[new Date(d+'T12:00:00').getDay()]} ${dd}</div>`;
+      }).join('')+'</div>';
+
+  let total=0;
+  linhas.forEach(e=>{
+    const cor=corDoEq(e);
+    let celulas='', naLinha=0;
+    dias.forEach(d=>{
+      const bks=bookings.filter(b=>passaFiltroUser(b)&&ocupaNoDia(b,e.id,d));
+      naLinha+=bks.length; total+=bks.length;
+      celulas+=celulaSemana(bks,e,d,hoje,estreito);
+    });
+    html+=`<div class="ge-linha${naLinha?'':' ge-vazio'}" style="${colunas}">`
+      +`<div class="ge-nome" style="--ge-cor:${cor}" title="${eqNameEsc(e.id)}">`
+      +`<span class="ge-ponto"></span>${esc(nomeCurto(e.id))}</div>${celulas}</div>`;
+  });
+
+  document.getElementById('grade-eq').innerHTML=html;
+  contarNoCabecalho(total);
+}
+
+function celulaSemana(bks,e,d,hoje,estreito){
+  const fds=[0,6].includes(new Date(d+'T12:00:00').getDay());
+  const cls='ge-cel'+(d===hoje?' hoje':'')+(fds?' fds':'');
+  const abrir=`onclick="abrirDoGrid('${d}','${esc(e.id)}')"`;
+  if(!bks.length) return `<div class="${cls}" ${abrir}></div>`;
+
+  // Tela estreita: o nome não caberia em ~45px, então a célula vira
+  // indicador de ocupação. Um toque abre o dia e mostra quem é.
+  if(estreito){
+    const c=classeDoChip(bks[0],soEquilNoDia(bks[0],e.id,d));
+    const so=soEquilNoDia(bks[0],e.id,d);
+    const marca=so?ico('moon','ico-xs')
+      :(bks[0].bookingType==='manutencao'?ico('wrench','ico-xs'):'<span class="ge-bolha"></span>');
+    return `<div class="${cls}" ${abrir}><div class="ge-marca ${c}">`
+      +`${marca}${bks.length>1?bks.length:''}</div></div>`;
+  }
+  const chips=bks.slice(0,3).map(b=>{
+    const so=soEquilNoDia(b,e.id,d);
+    const es=equilSlot(b);
+    const txt=so?`${ico('moon','ico-xs')} ${esc(es.horaIni)}→`
+      :`${esc(primeiroNome(b.user))}${b.pending?' '+ico('clock','ico-xs'):''}`;
+    return `<div class="ge-chip ${classeDoChip(b,so)}" title="${tituloDaReserva(b,d)}">${txt}</div>`;
+  }).join('');
+  const resto=bks.length>3?`<div class="ev-more">+${bks.length-3}</div>`:'';
+  return `<div class="${cls}" ${abrir}>${chips}${resto}</div>`;
+}
+
+// ── Dia: equipamentos nas linhas, horas nas colunas ───────────
+function renderDia(){
+  const d=calRef;
+  const hoje=fmtDate(new Date());
+  const estreito=telaEstreita();
+  document.getElementById('cal-title').textContent=rotuloDia(d);
+
+  const horas=[];
+  for(let h=HORA_INI;h<=HORA_FIM;h+=(estreito?4:2)) horas.push(h);
+  const colunas=`grid-template-columns:${estreito?'92px':'196px'} minmax(0,1fr)`;
+  const pos=min=>((min-HORA_INI*60)/((HORA_FIM-HORA_INI)*60))*100;
+
+  let html=`<div class="ge-linha ge-cab" style="${colunas}"><div class="ge-nome"></div>`
+    +`<div class="ge-cel" style="cursor:default;flex-direction:row;justify-content:space-between;padding:7px 2px">`
+    +horas.map(h=>`<span>${String(h).padStart(2,'0')}h</span>`).join('')+'</div></div>';
+
+  let total=0;
+  eqDasLinhas().forEach(e=>{
+    const bks=bookings.filter(b=>passaFiltroUser(b)&&ocupaNoDia(b,e.id,d));
+    total+=bks.length;
+    const barras=bks.map(b=>{
+      const j=janelaDoDia(b,e.id,d);
+      if(!j) return '';
+      const esq=Math.max(0,pos(j.ini)), dir=Math.min(100,pos(j.fim));
+      if(dir<=esq) return '';
+      const so=soEquilNoDia(b,e.id,d);
+      const extra=so?' equil':(b.pending?' pend':(b.bookingType==='manutencao'?' manut':''));
+      const rot=estreito?'':esc(primeiroNome(b.user));
+      return `<div class="ge-barra ${classeDoChip(b,so)}${extra}" `
+        +`style="left:${esq.toFixed(2)}%;width:${(dir-esq).toFixed(2)}%" `
+        +`title="${tituloDaReserva(b,d)}" onclick="event.stopPropagation();openEdit('${esc(b.id)}')">${rot}</div>`;
+    }).join('');
+    const agora=(d===hoje)?marcaDeAgora(pos):'';
+    const grades=horas.map(h=>`<div class="ge-hora-linha" style="left:${pos(h*60).toFixed(2)}%"></div>`).join('');
+    html+=`<div class="ge-linha${bks.length?'':' ge-vazio'}" style="${colunas}">`
+      +`<div class="ge-nome" style="--ge-cor:${corDoEq(e)}" title="${eqNameEsc(e.id)}">`
+      +`<span class="ge-ponto"></span>${esc(nomeCurto(e.id))}</div>`
+      +`<div class="ge-trilha" onclick="abrirDoGrid('${d}','${esc(e.id)}')">${grades}${agora}${barras}</div></div>`;
+  });
+
+  document.getElementById('grade-eq').innerHTML=html;
+  contarNoCabecalho(total);
+}
+
+// Minutos que a reserva ocupa DENTRO deste dia, para posicionar a barra
+function janelaDoDia(b,eqId,ds){
+  const es=equilSlot(b);
+  if(es&&es.date===ds&&(es.eq===eqId||es.col===eqId)&&!bookingDatesFor(b,eqId).includes(ds))
+    return {ini:minutosDoDia(es.horaIni), fim:HORA_FIM*60};   // entra noite adentro
+  const dias=bookingDatesFor(b,eqId);
+  if(!dias.includes(ds)) return null;
+  const hr=horasDaReserva(b);
+  const per=(b.comboColumn===eqId&&b.equipment!==eqId)?getEffectivePeriod(b.period,b.colPeriod):b.period;
+  const j=janelaOcupada(dias,per,hr.ini,hr.fim);
+  if(!j) return null;
+  const base=indiceDoDia(ds)*1440;
+  return {ini:Math.max(HORA_INI*60, j.ini-base), fim:Math.min(HORA_FIM*60, j.fim-base)};
+}
+
+function marcaDeAgora(pos){
+  const agora=new Date();
+  const m=agora.getHours()*60+agora.getMinutes();
+  if(m<HORA_INI*60||m>HORA_FIM*60) return '';
+  return `<div class="ge-agora" style="left:${pos(m).toFixed(2)}%" title="agora"></div>`;
+}
+
+// ── Apoio comum ──────────────────────────────────────
+const primeiroNome = n => String(n||'').split(' ')[0];
+const nomeCurto = id => eqName(id)
+  .replace('ÄKTA ','').replace('Superdex ','Sdx ').replace('Superose ','Srose ')
+  .replace('Shaker ','').replace('Termociclador ','TC ').replace('PEAQ-ITC','ITC');
+
+const corDoEq = e => e.cat==='akta'?'var(--blue)':e.cat==='coluna'?'var(--green)':'var(--gray)';
+
+function tituloDaReserva(b,ds){
+  return esc(`${b.user} — ${eqName(b.equipment)}`
+    +(b.comboColumn&&b.comboColumn!=='_cromatografia'?` + ${eqName(b.comboColumn)}`:'')
+    +` · ${rotuloNoDia(b,ds).replace(/<[^>]*>/g,'')}`);
+}
+
+function contarNoCabecalho(n){
+  const el=document.getElementById('cal-bk-count');
+  if(el) el.textContent=n?`${n} reserva${n!==1?'s':''}`:'nenhuma reserva';
+  const aviso=document.getElementById('cal-f-aviso');
+  if(aviso) aviso.textContent=filtroCalAtivo()?'filtro ativo':'';
+}
+
+// O título também tem de caber: em tela estreita o cabeçalho fica numa
+// linha só, e "8 a 14 de novembro de 2026" empurrava o botão Nova para
+// fora da tela.
+const MESES_LONGO=['janeiro','fevereiro','março','abril','maio','junho','julho',
+                   'agosto','setembro','outubro','novembro','dezembro'];
+const MESES_CURTO=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+
+function rotuloSemana(dias){
+  const [ai,mi,di]=dias[0].split('-'), [af,mf,df]=dias[6].split('-');
+  if(telaEstreita())
+    return mi===mf ? `${Number(di)}–${Number(df)} ${MESES_CURTO[Number(mi)-1]}`
+                   : `${Number(di)} ${MESES_CURTO[Number(mi)-1]} – ${Number(df)} ${MESES_CURTO[Number(mf)-1]}`;
+  if(mi===mf&&ai===af) return `${Number(di)} a ${Number(df)} de ${MESES_LONGO[Number(mi)-1]} de ${ai}`;
+  if(ai===af) return `${Number(di)} de ${MESES_LONGO[Number(mi)-1]} a ${Number(df)} de ${MESES_LONGO[Number(mf)-1]} de ${ai}`;
+  return `${Number(di)}/${mi}/${ai} a ${Number(df)}/${mf}/${af}`;
+}
+
+function rotuloDia(ds){
+  const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const dt=new Date(ds+'T12:00:00');
+  if(telaEstreita())
+    return `${DIAS[dt.getDay()].slice(0,3)}, ${dt.getDate()} ${MESES_CURTO[dt.getMonth()]}`;
+  return `${DIAS[dt.getDay()]}, ${dt.getDate()} de ${MESES_LONGO[dt.getMonth()]}`;
+}
+
+// Clicar numa célula: com dia vazio vai direto para nova reserva, já com
+// o equipamento daquela linha escolhido.
+function abrirDoGrid(ds, eqId){
+  const temAlgo=bookings.some(b=>passaFiltroUser(b)&&ocupaNoDia(b,eqId,ds));
+  if(temAlgo) return openDayPopup(ds);
+  openNew(ds);
+  setTimeout(()=>{ const sel=document.getElementById('bk-eq');
+    if(sel){ sel.value=eqId; onEqChange(); } },60);
+}
+
+function renderMes(){
   const monthBks=bookings.filter(b=>b.date&&b.date.startsWith(`${calYear}-${String(calMonth+1).padStart(2,'0')}`));
   document.getElementById('cal-title').textContent=`${MONTHS[calMonth]} ${calYear}`;
   const countEl=document.getElementById('cal-bk-count');
@@ -1972,17 +2413,18 @@ function renderCalendar(){
   const total=new Date(calYear,calMonth+1,0).getDate();
   const today=fmtDate(new Date());
   const medido=chipsQueCabem();
-  const lim=medido||_limCal||3;   // sem medida ainda, monta para poder medir
+  const lim=(medido===null)?(_limCal==null?3:_limCal):medido;   // 0 é medida válida
+  const cabeResumo=cabeResumoNaCelula();
   for(let i=0;i<first;i++){
     const dt=new Date(calYear,calMonth,1-first+i);
-    html+=calCell(dt,true,today,lim);
+    html+=calCell(dt,true,today,lim,cabeResumo);
   }
   for(let d=1;d<=total;d++){
-    html+=calCell(new Date(calYear,calMonth,d),false,today,lim);
+    html+=calCell(new Date(calYear,calMonth,d),false,today,lim,cabeResumo);
   }
   const rem=42-(first+total);
   for(let i=1;i<=rem;i++){
-    html+=calCell(new Date(calYear,calMonth+1,i),true,today,lim);
+    html+=calCell(new Date(calYear,calMonth+1,i),true,today,lim,cabeResumo);
   }
   grid.innerHTML=html;
   // Agora que há elementos na tela, mede de verdade. Se a montagem usou
@@ -1990,13 +2432,13 @@ function renderCalendar(){
   if(!_remedindoCal){
     _remedindoCal=true;
     const real=chipsQueCabem();
-    if(real&&real!==lim){ _limCal=real; renderCalendar(); }
-    else if(real) _limCal=real;
+    if(real!==null&&real!==lim){ _limCal=real; renderCalendar(); }
+    else if(real!==null) _limCal=real;
     _remedindoCal=false;
   }
 }
 let _remedindoCal=false;
-let _limCal=0;   // última medida boa, reaproveitada entre montagens
+let _limCal=null;   // última medida boa, reaproveitada entre montagens
 
 // Mudou o tamanho da janela, muda quantas reservas cabem por dia.
 let _calTimer=null;
@@ -2007,13 +2449,16 @@ window.addEventListener('resize',()=>{
   },180);
 });
 
-function calCell(dt,dim,today,maxChips){
+function calCell(dt,dim,today,maxChips,cabeResumo){
   const ds=fmtDate(dt);
   const isToday=ds===today;
-  const bks=bksForDate(ds);
+  // O filtro vale nas três visões; aqui ele recorta o que o dia mostra.
+  const bks=bksForDate(ds).filter(b=>passaFiltroUser(b)
+    &&(!calFiltroEq||ocupaNoDia(b,calFiltroEq,ds)));
   const dnClass=isToday?' style="background:var(--blue);color:#fff;border-radius:50%"':'';
   let chips='';
-  const lim=maxChips||2;
+  const lim=(maxChips==null)?2:maxChips;   // zero é válido: cabe só a linha de resumo
+  const podeResumir=cabeResumo!==false;
   // Quando há mais do que cabe, um dos lugares vai para a linha do "+N":
   // sem isso ela é empurrada para fora da célula e ninguém fica sabendo
   // que o dia tem mais reservas. E se só cabe UMA linha, ela vira o
@@ -2052,7 +2497,7 @@ function calCell(dt,dim,today,maxChips){
     const tooltip=esc(b.user+' — '+eqName(b.equipment)+(b.protein?' ('+b.protein+')':''));
     chips+=`<div class="ev ${evCls}" title="${tooltip}">${evLabel}</div>`;
   });
-  if(bks.length>visiveis) chips+= visiveis===0
+  if(bks.length>visiveis&&podeResumir) chips+= visiveis===0
     ? `<div class="ev-more">${bks.length} reserva${bks.length>1?'s':''}</div>`
     : `<div class="ev-more">+${bks.length-visiveis} mais</div>`;
   // Click opens day popup; if no bookings, goes straight to new booking
