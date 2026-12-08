@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Sistema de reservas de equipamentos do LBEA — ÄKTA, colunas de cromatografia, shakers e demais equipamentos do laboratório.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#232320" media="(prefers-color-scheme: dark)">
@@ -181,7 +182,6 @@
 .badge-rej{background:var(--red-light);color:var(--red)}
 .reserva-item.is-pending{border-left:3px solid var(--amber);border-style:dashed}
 .reserva-item.is-rejected{opacity:.6}
-.ev-pend{border-left-style:dashed;opacity:.8}   /* herda o matiz do equipamento */
 
 .eq-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:0.5px solid var(--border)}
 .eq-row:last-child{border-bottom:none}
@@ -347,6 +347,13 @@ select option{background:var(--bg2);color:var(--text)}
   overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block;
   color:var(--text);border-left:3px solid var(--ev-cor);
   background:color-mix(in srgb,var(--ev-cor) 13%,transparent);flex:none}
+/* Pendente herda o matiz do equipamento e muda só o traço. Precisa vir
+   DEPOIS de .ev: lá a borda é declarada na forma abreviada
+   (border-left: 3px solid ...), que sobrescreve um border-left-style
+   declarado antes, mesmo com a mesma especificidade. Enquanto esta
+   regra esteve acima de .ev, o tracejado não aparecia — a reserva
+   pendente ficava só mais clara, pelo opacity. */
+.ev-pend{border-left-style:dashed;opacity:.8}
 .ev-akta{--ev-cor:var(--blue)}
 .ev-col{--ev-cor:var(--green)}
 /* Equilibração: ocupa só parte da noite, então não pode parecer igual a
@@ -500,6 +507,11 @@ select option{background:var(--bg2);color:var(--text)}
 .user-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px}
 .user-row .uname{flex:1;font-size:13px}
 .admin-tag{font-size:11px;padding:2px 8px;border-radius:4px;background:var(--amber-light);color:var(--amber);font-weight:500}
+
+/* Fila de liberação de acesso */
+.solic-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.solic-acoes{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.row-meta{font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis}
 
 /* Loading */
 .loading{display:flex;align-items:center;justify-content:center;padding:48px;gap:10px;color:var(--text2);font-size:13px}
@@ -782,6 +794,19 @@ select option{background:var(--bg2);color:var(--text)}
   </div>
 </div>
 
+<!-- AGUARDANDO LIBERAÇÃO -->
+<div id="aguardando-screen" style="display:none">
+  <div class="login-screen">
+    <div class="logo"><span class="brand-mark" style="width:30px;height:30px"><svg viewBox="0 0 24 24"><use href="#m-crystal"/></svg></span> LBEA Reservas</div>
+    <h2>Cadastro aguardando liberação</h2>
+    <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:16px">
+      Seu cadastro foi criado com o e-mail <strong id="aguardando-email"></strong> e está
+      esperando a aprovação de um responsável. Assim que ele liberar, basta entrar de novo.
+    </p>
+    <button class="btn" style="width:100%;justify-content:center;padding:10px" onclick="logout()">Sair</button>
+  </div>
+</div>
+
 <!-- NAME PICKER — shown on first login -->
 <div id="name-picker-screen" style="display:none">
   <div class="login-screen">
@@ -793,11 +818,16 @@ select option{background:var(--bg2);color:var(--text)}
       <input type="text" id="picker-name" maxlength="40" placeholder="ex: Camilla, Luís Victor, Tom..." autocomplete="off"
         onkeydown="if(event.key==='Enter')confirmName()">
     </div>
+    <div id="picker-liberacao" style="display:none;margin-bottom:8px"></div>
     <div id="picker-error" style="display:none;margin-bottom:8px"></div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;margin-top:4px" onclick="confirmName()" id="confirm-name-btn">
       Confirmar nome e entrar
     </button>
-    <p style="font-size:11px;color:var(--text3);margin-top:14px;text-align:center">Você poderá alterar seu nome depois nas configurações do perfil.</p>
+    <p style="font-size:11px;color:var(--text3);margin-top:14px;text-align:center;line-height:1.5">
+      Você poderá alterar seu nome depois nas configurações do perfil.<br>
+      O sistema guarda seu nome, e-mail e as reservas que você fizer. Quem tem acesso
+      ao sistema enxerga essas informações.
+    </p>
   </div>
 </div>
 
@@ -975,6 +1005,15 @@ select option{background:var(--bg2);color:var(--text)}
               <span>A lista de equipamentos ainda está embutida no código. Clique em <b>Importar padrões</b> para transferi-la ao banco de dados e liberar a edição pelo site. Isso não altera nenhuma reserva existente.</span>
             </div>
             <div id="admin-eq-list"></div>
+          </div>
+          <!-- Acessos aguardando liberação -->
+          <div class="card" id="card-liberacao">
+            <div class="section-head">
+              <h3>Acessos aguardando liberação</h3>
+              <span id="liberacao-count" style="font-size:var(--fs-caption);color:var(--text2)"></span>
+            </div>
+            <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Pessoas com e-mail fora dos domínios liberados. Enquanto não forem aprovadas, não enxergam nenhuma reserva.</p>
+            <div id="admin-liberacao-list"></div>
           </div>
           <!-- Gestão de usuários -->
           <div class="card">
@@ -1588,6 +1627,34 @@ select option{background:var(--bg2);color:var(--text)}
 // Lista padrão — usada enquanto o admin não importar os equipamentos para o banco.
 // Depois de importados, a lista vive na coleção "equipment" do Firestore e é
 // editável pela aba Admin, sem mexer no código.
+// ── QUEM PODE ENTRAR ──────────────────────────────────────
+// O login é com conta Google, e qualquer pessoa do mundo tem uma. Sem
+// esta lista, bastava achar o endereço do site para se cadastrar e ver a
+// agenda inteira: nomes, e-mails, amostras e o horário em que cada
+// pessoa está no laboratório.
+//
+// Quem tem e-mail de um destes domínios (ou de um subdomínio, como
+// ib.usp.br) entra direto. Qualquer outra pessoa fica AGUARDANDO
+// LIBERAÇÃO e não enxerga nada até um administrador aprovar — é assim
+// que colaborador de fora continua conseguindo acesso.
+//
+// Precisa combinar com dominioLiberado() do firestore.rules.
+const DOMINIOS_LIBERADOS = ['usp.br'];
+const ADMIN_EMAILS = ['danilopavao@usp.br'];
+
+const dominioDe = email => String(email||'').toLowerCase().split('@')[1]||'';
+function dominioLiberado(email){
+  const d = dominioDe(email);
+  return DOMINIOS_LIBERADOS.some(x => d===x || d.endsWith('.'+x));
+}
+const entraDireto = email => dominioLiberado(email) || ADMIN_EMAILS.includes(email);
+
+// Quem enxerga o sistema. O domínio conta por si, e não só o campo
+// "aprovado": os cadastros que já existiam não têm esse campo, e sem
+// isto o laboratório inteiro cairia na fila no dia da atualização.
+const estaLiberado = u =>
+  !!(u && (u.aprovado===true || u.isAdmin===true || dominioLiberado(u.email)));
+
 const DEFAULT_EQ = [
   {id:'akta-start',   name:'ÄKTA Start',                      cat:'akta'},
   {id:'akta-go',      name:'ÄKTA GO',                         cat:'akta'},
@@ -1763,22 +1830,23 @@ window.onload = async function(){
 async function loadOrCreateProfile(user){
   const ref = db.collection('users').doc(user.uid);
   const snap = await withTimeout(ref.get(), 12000, 'carregar seu perfil');
-  const ADMIN_EMAILS = ['danilopavao@usp.br'];
 
   if(snap.exists){
     const data = snap.data();
     if(ADMIN_EMAILS.includes(user.email) && !data.isAdmin){
-      await ref.update({isAdmin: true});
-      data.isAdmin = true;
+      try{ await ref.update({isAdmin: true}); data.isAdmin = true; }catch(e){}
     }
     currentUser = {id:user.uid, ...data};
+    if(!estaLiberado(currentUser)){ mostrarAguardando(); return true; }
     // Existing user — go straight to app
     return false; // false = no name picker needed
   } else {
     // Primeiro acesso: aí sim a lista completa importa, para saber se este
     // é o primeiro usuário e para recusar nome repetido
     mensagemCarregando('Preparando seu cadastro...');
-    await loadUsers();
+    // Quem ainda não foi liberado não consegue ler a lista de usuários,
+    // e é esperado que esta chamada falhe para essas pessoas.
+    try{ await loadUsers(); }catch(e){ users=[]; }
     const suggestedName = user.displayName || user.email.split('@')[0];
     const inp = document.getElementById('picker-name');
     if(inp) inp.value = suggestedName;
@@ -1789,9 +1857,20 @@ async function loadOrCreateProfile(user){
     window._pendingProfile = {
       uid: user.uid,
       email: user.email,
-      isAdmin: users.length===0 || ADMIN_EMAILS.includes(user.email),
+      // Ninguém mais vira administrador só por ser o primeiro a entrar:
+      // numa instalação nova, bastava divulgar o link antes de o
+      // responsável fazer o primeiro acesso.
+      isAdmin: ADMIN_EMAILS.includes(user.email),
+      aprovado: entraDireto(user.email),
       authProvider: user.providerData[0]?.providerId||'google.com',
     };
+    const avisoLib = document.getElementById('picker-liberacao');
+    if(avisoLib){
+      avisoLib.style.display = entraDireto(user.email) ? 'none' : 'block';
+      avisoLib.innerHTML = `<div class="alert alert-warn">${ico('clock','ico-sm')}
+        <span>Seu e-mail não é de um domínio liberado automaticamente. O cadastro
+        vai para aprovação de um responsável, e você recebe acesso assim que ele aprovar.</span></div>`;
+    }
     return true; // true = name picker shown
   }
 }
@@ -1837,12 +1916,29 @@ async function confirmName(){
 }
 
 function showLogin(){
+  hide('aguardando-screen');
   show('login-screen');
   const el=document.getElementById('auth-error');
   if(el) el.style.display='none';
 }
 
 function authErrorMessage(err){
+  // O login do Google passa por um domínio intermediário do Firebase e
+  // precisa guardar um estado temporário lá. Navegador embutido de
+  // aplicativo, janela anônima e bloqueio de cookies de terceiros cortam
+  // esse armazenamento, e o Firebase devolve um texto em inglês que não
+  // ajuda ninguém. Aqui ele vira instrução do que fazer.
+  const txt=String(err&&err.message||'');
+  if(/missing initial state|sessionStorage|storage-partitioned|web-storage-unsupported/i.test(txt)
+     || err.code==='auth/web-storage-unsupported')
+    return 'O navegador bloqueou o armazenamento que o login do Google precisa.<br><br>'
+      +'<strong>Se você abriu por um link do WhatsApp</strong>, toque nos três pontinhos '
+      +'e escolha “Abrir no navegador”. É a causa mais comum.<br><br>'
+      +'Também pode ser janela anônima, Safari com “Impedir rastreamento entre sites” '
+      +'ligado, ou cookies de terceiros desativados. Abrir em uma janela normal do '
+      +'Chrome, Safari ou Firefox costuma resolver.';
+  if(err.code==='auth/popup-blocked')
+    return 'O navegador bloqueou a janela de login. Permita pop-ups para este site e tente de novo.';
   const map = {
     'auth/invalid-email': 'E-mail inválido.',
     'auth/user-disabled': 'Esta conta foi desativada.',
@@ -1946,8 +2042,20 @@ function logout(){
   _unsubs=[];
   bookings=[]; users=[]; colCounters={};
   window._pendingProfile=null;
-  hide('name-picker-screen');
+  hide('name-picker-screen'); hide('aguardando-screen');
   auth.signOut();
+}
+
+// Tela de espera: cadastrado, mas ainda não liberado. Enquanto isso não
+// vê reserva nenhuma — e quem garante isso são as regras do Firestore.
+function mostrarAguardando(){
+  hide('loading-screen'); hide('login-screen'); hide('app'); hide('name-picker-screen');
+  const el=document.getElementById('aguardando-screen');
+  if(el){
+    const quem=document.getElementById('aguardando-email');
+    if(quem) quem.textContent=currentUser?.email||'';
+    el.style.display='block';
+  }
 }
 
 function updateTopbar(){
@@ -4382,6 +4490,86 @@ async function moveEq(id,dir){
 }
 
 // ═══════════════════════════════════════════════════
+// LIBERAÇÃO DE ACESSO
+// ═══════════════════════════════════════════════════
+// Quem tem e-mail fora dos domínios liberados fica aqui até um
+// administrador aprovar. Antes disso não enxerga reserva nenhuma — e
+// quem garante isso são as regras do Firestore, não esta tela.
+const aguardandoLiberacao = () => users.filter(u=>!estaLiberado(u));
+
+function renderAdminLiberacao(){
+  const el=document.getElementById('admin-liberacao-list');
+  if(!el) return;
+  const fila=aguardandoLiberacao()
+    .sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+  const cnt=document.getElementById('liberacao-count');
+  if(cnt) cnt.textContent=fila.length?`${fila.length} aguardando`:'nenhuma';
+  const card=document.getElementById('card-liberacao');
+  // Só aparece quando há alguém esperando: num laboratório onde todo
+  // mundo é da USP, o card nunca incomoda.
+  if(card) card.style.display=fila.length?'block':'none';
+  if(!fila.length){ el.innerHTML=''; return; }
+  const antigos=fila.filter(u=>u.createdAt);
+  const mutirao = antigos.length>2
+    ? `<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:.5px solid var(--border)">
+         <button class="btn btn-sm" onclick="liberarTodosAntigos()">
+           ${ico('check','ico-xs')} Liberar de uma vez os ${antigos.length} cadastros que já existiam
+         </button>
+         <div style="font-size:11px;color:var(--text2);margin-top:5px">
+           Use só na primeira vez, logo depois de ativar a liberação de acesso.
+         </div>
+       </div>` : '';
+  el.innerHTML=mutirao+fila.map(u=>`
+    <div class="solic-item">
+      <div class="solic-top">
+        <strong>${esc(u.name)}</strong>
+        <span class="row-meta">${esc(u.email||'')}${u.createdAt?' · pediu em '+fmtBR(String(u.createdAt).slice(0,10)):''}</span>
+      </div>
+      <div class="solic-acoes">
+        <button class="btn btn-sm btn-primary" onclick="liberarAcesso('${jsq(u.id)}')">${ico('check','ico-xs')} Liberar</button>
+        <button class="btn btn-sm btn-danger" onclick="revokeAccess('${jsq(u.id)}','${jsq(u.name)}')">${ico('x','ico-xs')} Recusar</button>
+      </div>
+    </div>`).join('');
+}
+
+async function liberarAcesso(uid){
+  if(!currentUser?.isAdmin) return;
+  const u=users.find(x=>x.id===uid);
+  if(!u) return;
+  if(!confirm(`Liberar o acesso de ${u.name} (${u.email||'sem e-mail'})?\n\n`
+    +'A partir daí essa pessoa enxerga a agenda e pode fazer reservas.')) return;
+  try{
+    await withTimeout(db.collection('users').doc(uid).update({
+      aprovado:true, aprovadoPor:currentUser.name, aprovadoEm:new Date().toISOString()
+    }),10000,'liberar o acesso');
+    toast(`${u.name} liberado`,'check');
+  }catch(err){ alert('Erro: '+errMsg(err)); }
+}
+
+// Mutirão para o dia da virada, quando todo mundo que já usava o sistema
+// com e-mail de fora cai na fila de uma vez.
+async function liberarTodosAntigos(){
+  if(!currentUser?.isAdmin) return;
+  const fila=aguardandoLiberacao().filter(u=>u.createdAt);
+  if(!fila.length) return;
+  const nomes=fila.map(u=>`  · ${u.name} (${u.email||'sem e-mail'})`).join('\n');
+  if(!confirm(`Liberar o acesso destas ${fila.length} pessoas?\n\n${nomes}\n\n`
+    +'Confira a lista: quem não for do laboratório não deveria estar aqui.')) return;
+  let ok=0, erros=0;
+  for(let i=0;i<fila.length;i+=400){
+    const lote=db.batch();
+    fila.slice(i,i+400).forEach(u=>lote.update(db.collection('users').doc(u.id),{
+      aprovado:true, aprovadoPor:currentUser.name, aprovadoEm:new Date().toISOString()
+    }));
+    try{ await withTimeout(lote.commit(),30000,'liberar os acessos');
+         ok+=Math.min(400,fila.length-i); }
+    catch(err){ erros++; console.error('liberação em lote:',err); }
+  }
+  toast(erros?`${ok} liberados, ${erros} lote(s) falharam`:`${ok} acessos liberados`,
+        erros?'warn':'check');
+}
+
+// ═══════════════════════════════════════════════════
 // ADMIN
 // ═══════════════════════════════════════════════════
 // ═══════════════════════════════════════════════════
@@ -4567,6 +4755,7 @@ function renderAdminProblemas(){
 }
 
 function renderAdmin(){
+  renderAdminLiberacao();
   renderAdminProblemas();
   renderAdminSolicitacoes();
   renderAdminEquipment();
