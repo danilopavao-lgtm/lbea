@@ -204,6 +204,15 @@
 /* Confirmação breve das ações */
 #offline-bar{position:fixed;top:0;left:0;right:0;z-index:500;background:var(--amber);color:#fff;
   font-size:var(--fs-caption);font-weight:500;text-align:center;padding:7px 12px;padding-top:max(7px,env(safe-area-inset-top))}
+/* Aviso de leitura recusada. Fica na tela até a página ser recarregada,
+   ao contrário do toast, que some em dois segundos: isto não é um aviso
+   de passagem, é um estado em que o sistema está e que não se corrige
+   sozinho. Vermelho, no topo, acima de tudo. */
+#falha-leitura{position:fixed;top:0;left:0;right:0;z-index:600;background:var(--red);
+  color:#fff;font-size:var(--fs-caption);line-height:1.45;padding:9px 14px;
+  padding-top:max(9px,env(safe-area-inset-top));text-align:center}
+#falha-leitura b{font-weight:700}
+#falha-leitura .det{opacity:.85;font-size:11px;display:block;margin-top:2px}
 .toast-wrap{position:fixed;left:0;right:0;bottom:max(var(--sp5),env(safe-area-inset-bottom));display:flex;justify-content:center;
   z-index:400;pointer-events:none;padding:0 var(--sp4)}
 .toast{display:flex;align-items:center;gap:var(--sp2);background:var(--text);color:var(--bg);padding:11px 16px;border-radius:22px;
@@ -832,6 +841,7 @@ select option{background:var(--bg2);color:var(--text)}
 </div>
 
 <div id="offline-bar" role="status" style="display:none">Sem conexão — as alterações não serão salvas até a rede voltar</div>
+<div id="falha-leitura" role="alert" hidden></div>
 <div class="overlay" id="aviso-box" style="display:none" onclick="if(event.target===this)fecharAviso()"></div>
 <div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="true"></div>
 
@@ -1721,6 +1731,34 @@ async function loadBookings(){
   const snap = await withTimeout(db.collection('bookings').orderBy('date','desc').get(), 15000, 'carregar as reservas');
   bookings = snap.docs.map(d=>({id:d.id,...d.data()}));
 }
+// ── Quando o banco recusa uma leitura ─────────────────────────
+//
+// Antes, cada listener tratava o próprio erro com console.error e mais
+// nada. O efeito era o pior possível: a lista ficava VAZIA e a tela
+// desenhava normalmente. Para quem usa, "não há reserva nenhuma" e "não
+// consegui ler as reservas" são a mesma imagem — e foi assim que uma
+// recusa de permissão ficou invisível, com o sistema de pé e a agenda em
+// branco. Agora qualquer recusa aparece na tela e diz o que fazer.
+const _falhas = new Set();
+function erroDeLeitura(oQue){
+  return err => {
+    console.error(`Falha ao ler ${oQue}:`, err);
+    const negado = err && (err.code === 'permission-denied'
+      || /permission|insufficient/i.test(err.message || ''));
+    _falhas.add(oQue);
+    const el = document.getElementById('falha-leitura');
+    if(!el) return;
+    const lista = [..._falhas].join(', ');
+    el.innerHTML = negado
+      ? `<b>Sem permissão para ler ${esc(lista)}.</b>`
+        + `<span class="det">A tela está em branco por falta de permissão, não por falta de dados — `
+        + `nada foi apagado. Avise quem administra o sistema: é o arquivo de regras do Firebase.</span>`
+      : `<b>Não foi possível carregar ${esc(lista)}.</b>`
+        + `<span class="det">O que aparece abaixo pode estar incompleto. Recarregue a página.</span>`;
+    el.hidden = false;
+  };
+}
+
 async function listenBookings(){
   _unsubs.push(db.collection('bookings').onSnapshot(snap=>{
     bookings = snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -1729,14 +1767,14 @@ async function listenBookings(){
     if(document.getElementById('panel-reservas').classList.contains('active'))renderReservas();
     if(document.getElementById('panel-equipamentos').classList.contains('active'))renderEquipamentos();
     if(document.getElementById('panel-admin').classList.contains('active'))renderAdmin();
-  }, err=>console.error('Bookings listener error:',err)));
+  }, erroDeLeitura('as reservas')));
 }
 async function listenUsers(){
   _unsubs.push(db.collection('users').onSnapshot(snap=>{
     users = snap.docs.map(d=>({id:d.id,...d.data()}));
     if(document.getElementById('panel-admin').classList.contains('active'))renderAdmin();
     syncUserSelects();
-  }, err=>console.error('Users listener error:',err)));
+  }, erroDeLeitura('os usuários')));
 }
 
 // ═══════════════════════════════════════════════════
@@ -2002,7 +2040,7 @@ function listenEquipment(){
       eqFromDb = true;
     }
     refreshAfterEqChange();
-  }, err=>console.error('equipment listener:',err)));
+  }, erroDeLeitura('o catálogo de equipamentos')));
 }
 
 // Re-renderiza tudo que depende da lista de equipamentos
@@ -2032,7 +2070,7 @@ async function listenColCounters(){
     snap.docs.forEach(d=>{ colCounters[d.id]={...d.data()}; });
     // Refresh equipment tab if open
     if(document.getElementById('panel-equipamentos').classList.contains('active')) renderEquipamentos();
-  }, err=>console.error('colCounters error:',err)));
+  }, erroDeLeitura('o contador das colunas')));
 }
 
 function logout(){
@@ -4032,7 +4070,7 @@ function listenProblemas(){
     if(document.getElementById('panel-equipamentos')?.classList.contains('active')) renderEquipamentos();
     if(document.getElementById('panel-admin')?.classList.contains('active')) renderAdmin();
     if(document.getElementById('eq-detail')?.style.display!=='none'&&detailEqId) openEqDetail(detailEqId);
-  }, err=>console.error('problems:',err)));
+  }, erroDeLeitura('os problemas relatados')));
 }
 
 const problemasAbertos = eqId => problemas.filter(p=>p.eqId===eqId&&!p.resolvido);
@@ -4145,7 +4183,7 @@ function listenDocs(){
     docs=snap.docs.map(d=>({id:d.id,...d.data()}));
     if(document.getElementById('panel-docs')?.classList.contains('active')) renderDocs();
     if(document.getElementById('eq-detail')?.style.display!=='none' && detailEqId) renderEqDocs();
-  }, err=>console.error('docs listener:',err)));
+  }, erroDeLeitura('a documentação')));
 }
 
 function docsDoEquipamento(eqId){
